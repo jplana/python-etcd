@@ -595,9 +595,11 @@ class Client(object):
             subtree is queried)
 
         Raises:
-            KeyValue:  If the key doesn't exists.
+            etcd.EtcdKeyNotFound: If the key doesn't exist.
 
-            urllib3.exceptions.TimeoutError: If timeout is reached.
+            etcd.EtcdWatchTimedOut: If ``wait=True`` and timeout is reached.
+
+            etcd.EtcdConnectionFailed: If connection fails or a non-wait read times out.
 
         >>> print client.get('/key').value
         'value'
@@ -644,7 +646,7 @@ class Client(object):
             client.EtcdResult
 
         Raises:
-            KeyValue:  If the key doesn't exists.
+            etcd.EtcdKeyNotFound: If the key doesn't exist.
 
         >>> print client.delete('/key').key
         '/key'
@@ -696,7 +698,7 @@ class Client(object):
             client.EtcdResult
 
         Raises:
-            KeyValue:  If the key doesn't exists.
+            etcd.EtcdKeyNotFound: If the key doesn't exist.
 
         >>> print client.pop('/key').value
         'value'
@@ -722,7 +724,7 @@ class Client(object):
             client.EtcdResult
 
         Raises:
-            ValueError: When the 'prev_value' is not the current value.
+            etcd.EtcdCompareFailed: When the 'prev_value' is not the current value.
 
         >>> print client.test_and_set('/key', 'new', 'old', ttl=60).value
         'new'
@@ -759,7 +761,7 @@ class Client(object):
             client.EtcdResult
 
         Raises:
-            KeyError:  If the key doesn't exists.
+            etcd.EtcdKeyNotFound: If the key doesn't exist.
 
         >>> print client.get('/key').value
         'value'
@@ -782,7 +784,7 @@ class Client(object):
             client.EtcdResult
 
         Raises:
-            KeyValue:  If the key doesn't exist.
+            etcd.EtcdKeyNotFound: If the key doesn't exist.
 
             etcd.EtcdWatchTimedOut: If timeout is reached.
 
