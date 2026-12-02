@@ -187,3 +187,14 @@ class TestClient(TestClientApiBase):
         self.assertEqual(c.host, "etcd1.example.com")
         self.assertEqual(c.port, 2379)
         self.assertEqual(c._machines_cache, ["https://etcd2.example.com:2379"])
+
+    def test_del_ignores_shutdown_errors(self):
+        """__del__ ignores errors during interpreter shutdown"""
+        client = etcd.Client()
+        for exc in (
+            ReferenceError("weakly-referenced object no longer exists"),
+            TypeError("'NoneType' object is not callable"),
+        ):
+            client.http = mock.MagicMock()
+            client.http.clear.side_effect = exc
+            client.__del__()

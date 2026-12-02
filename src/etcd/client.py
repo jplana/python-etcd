@@ -258,8 +258,9 @@ class Client(object):
         if self.http is not None:
             try:
                 self.http.clear()
-            except ReferenceError:
-                # this may hit an already-cleared weakref
+            except Exception:
+                # Interpreter teardown or already-cleared weakrefs can raise
+                # TypeError, AttributeError, or ReferenceError here.
                 pass
 
     @property
