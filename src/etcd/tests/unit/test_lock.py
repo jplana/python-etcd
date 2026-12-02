@@ -154,6 +154,28 @@ class TestClientLock(TestClientApiBase):
         )
         self.assertTrue(self.locker._acquired())
 
+    def test_acquired_raises_on_watch_timeout(self):
+        self.locker._sequence = "4"
+        nearest = etcd.EtcdResult(node={"key": "/_locks/test_lock/1", "modifiedIndex": 1})
+        self.locker._get_locker = mock.MagicMock(return_value=("/_locks/test_lock/1", nearest))
+        self.client.watch = mock.MagicMock(side_effect=etcd.EtcdWatchTimedOut("Watch timed out"))
+        with self.assertRaises(etcd.EtcdWatchTimedOut):
+            self.locker._acquired(blocking=True, timeout=1)
+        self.client.watch.assert_called_once()
+
+    def test_acquired_raises_on_etcd_exception_without_looping(self):
+        self.locker._sequence = "4"
+        nearest = etcd.EtcdResult(node={"key": "/_locks/test_lock/1", "modifiedIndex": 1})
+        self.locker._get_locker = mock.MagicMock(return_value=("/_locks/test_lock/1", nearest))
+        self.client.watch = mock.MagicMock(
+            side_effect=etcd.EtcdEventIndexCleared(
+                "The event in requested index is outdated and cleared"
+            )
+        )
+        with self.assertRaises(etcd.EtcdEventIndexCleared):
+            self.locker._acquired(blocking=True, timeout=1)
+        self.client.watch.assert_called_once()
+
     def test_lock_key(self):
         """
         Test responses from the lock_key property

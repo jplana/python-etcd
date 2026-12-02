@@ -66,7 +66,7 @@ class Lock(object):
         Raises:
             etcd.EtcdLockExpired: If lock expired when try to acquire.
 
-            etcd.EtcdWatchTimeOut: If timeout is reached.
+            etcd.EtcdWatchTimedOut: If timeout is reached.
         """
         # First of all try to write, if our lock is not present.
         if not self._find_lock():
@@ -123,18 +123,18 @@ class Lock(object):
             watch_key = nearest.key
             _log.debug("Lock not acquired, now watching %s", watch_key)
             t = max(0, timeout)
-            while True:
-                try:
-                    r = self.client.watch(watch_key, timeout=t, index=nearest.modifiedIndex + 1)
-                    _log.debug("Detected variation for %s: %s", r.key, r.action)
-                    return self._acquired(blocking=True, timeout=timeout)
-                except etcd.EtcdKeyNotFound:
-                    _log.debug("Key %s not present anymore, moving on", watch_key)
-                    return self._acquired(blocking=True, timeout=timeout)
-                except (etcd.EtcdLockExpired, etcd.EtcdWatchTimeOut) as e:
-                    raise e
-                except etcd.EtcdException:
-                    _log.exception("Unexpected exception")
+            try:
+                r = self.client.watch(watch_key, timeout=t, index=nearest.modifiedIndex + 1)
+                _log.debug("Detected variation for %s: %s", r.key, r.action)
+                return self._acquired(blocking=True, timeout=timeout)
+            except etcd.EtcdKeyNotFound:
+                _log.debug("Key %s not present anymore, moving on", watch_key)
+                return self._acquired(blocking=True, timeout=timeout)
+            except (etcd.EtcdLockExpired, etcd.EtcdWatchTimedOut):
+                raise
+            except etcd.EtcdException:
+                _log.exception("Unexpected exception")
+                raise
 
     @property
     def lock_key(self):
